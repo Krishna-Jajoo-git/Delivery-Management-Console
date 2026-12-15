@@ -1,0 +1,27 @@
+{
+  "name": "delivery-management-console",
+  "version": "1.0.0",
+  "description": "Admin and rider operations console for a food/grocery delivery service. Admins manage orders and monitor live deliveries on a map, while the backend enforces order status transitions, automatic nearest-rider assignment, a 2-order-per-rider limit, 2-minute auto-cancellation, and server-side rider movement simulation.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "prepare": "husky"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Krishna-Jajoo-git/Delivery-Management-Console.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Krishna-Jajoo-git/Delivery-Management-Console/issues"
+  },
+  "homepage": "https://github.com/Krishna-Jajoo-git/Delivery-Management-Console#readme",
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "husky": "^9.1.7"
+  }
+}
