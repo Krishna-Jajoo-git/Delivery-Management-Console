@@ -1,8 +1,6 @@
-require('dotenv/config');
+const { env } = require('./config/env');
 const app = require('./app');
 
-const PORT = Number(process.env.PORT) || 5000;
-
-app.listen(PORT, () => {
-  console.log(`Server listening on port ${PORT}`);
+app.listen(env.port, () => {
+  console.log(`Server listening on port ${env.port}`);
 });
