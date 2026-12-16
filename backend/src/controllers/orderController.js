@@ -5,6 +5,7 @@ const {
   findOrderById,
   findRiderByUserId,
 } = require('../services/orderService');
+const { transitionOrder } = require('../services/orderStatus');
 const { AppError } = require('../utils/errors');
 
 const ORDER_STATUSES = [
@@ -87,6 +88,24 @@ async function getOrderHandler(req, res, next) {
   }
 }
 
+async function acceptOrderHandler(req, res, next) {
+  try {
+    const order = await transitionOrder(req.params.id, 'accepted');
+    return res.status(200).json({ order });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function cancelOrderHandler(req, res, next) {
+  try {
+    const order = await transitionOrder(req.params.id, 'cancelled');
+    return res.status(200).json({ order });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   createOrderSchema,
   listOrdersQuerySchema,
@@ -94,4 +113,6 @@ module.exports = {
   createOrderHandler,
   listOrdersHandler,
   getOrderHandler,
+  acceptOrderHandler,
+  cancelOrderHandler,
 };

@@ -58,8 +58,9 @@ async function listOrders({ status } = {}) {
   return result.rows;
 }
 
-async function findOrderById(id) {
-  const result = await query(`${ORDER_SELECT} WHERE o.id = $1`, [id]);
+async function findOrderById(id, client = null) {
+  const executor = client ? (text, params) => client.query(text, params) : query;
+  const result = await executor(`${ORDER_SELECT} WHERE o.id = $1`, [id]);
   return result.rows[0] || null;
 }
 
