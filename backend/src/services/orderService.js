@@ -73,6 +73,7 @@ async function findRiderByUserId(userId) {
 }
 
 module.exports = {
+  ORDER_SELECT,
   createOrder,
   listOrders,
   findOrderById,

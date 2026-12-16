@@ -18,8 +18,8 @@ Admin and rider operations console for a food/grocery delivery service. Admins m
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | `[TBD — set in seed script]` | `[TBD — set in seed script]` |
-| Rider | `[TBD — set in seed script]` | `[TBD — set in seed script]` |
+| Admin | `admin@delivery.local` | `Admin@123` |
+| Rider | `rider1@delivery.local` | `Rider@123` |
 
 ---
 

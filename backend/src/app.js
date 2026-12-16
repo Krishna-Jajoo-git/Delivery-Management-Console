@@ -4,6 +4,8 @@ const { env } = require('./config/env');
 const authRoutes = require('./routes/authRoutes');
 const storeRoutes = require('./routes/storeRoutes');
 const orderRoutes = require('./routes/orderRoutes');
+const ridersRoutes = require('./routes/ridersRoutes');
+const riderSelfRoutes = require('./routes/riderSelfRoutes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
@@ -23,6 +25,8 @@ app.get('/health', (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/stores', storeRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/riders', ridersRoutes);
+app.use('/api/rider', riderSelfRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
