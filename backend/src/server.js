@@ -3,12 +3,17 @@ const { getPool } = require('./config/db');
 const app = require('./app');
 const { startAutoCancelJob } = require('./jobs/autoCancel');
 const { startAssignRetryJob } = require('./jobs/assignRetry');
+const { startRiderSimulatorJob } = require('./jobs/riderSimulator');
 
 const server = app.listen(env.port, () => {
   console.log(`Server listening on port ${env.port}`);
 });
 
-const stopJobs = [startAutoCancelJob(), startAssignRetryJob()];
+const stopJobs = [
+  startAutoCancelJob(),
+  startAssignRetryJob(),
+  startRiderSimulatorJob(),
+];
 
 function shutdown(signal) {
   console.log(`Received ${signal}, shutting down...`);
