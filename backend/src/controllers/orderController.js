@@ -6,6 +6,7 @@ const {
   findRiderByUserId,
 } = require('../services/orderService');
 const { transitionOrder } = require('../services/orderStatus');
+const { assignNearestRider } = require('../services/assignment');
 const { AppError } = require('../utils/errors');
 
 const ORDER_STATUSES = [
@@ -90,7 +91,8 @@ async function getOrderHandler(req, res, next) {
 
 async function acceptOrderHandler(req, res, next) {
   try {
-    const order = await transitionOrder(req.params.id, 'accepted');
+    await transitionOrder(req.params.id, 'accepted');
+    const order = await assignNearestRider(req.params.id);
     return res.status(200).json({ order });
   } catch (err) {
     return next(err);
