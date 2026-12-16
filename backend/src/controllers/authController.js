@@ -1,6 +1,7 @@
 const { z } = require('zod');
 const { findUserByEmail, comparePassword } = require('../services/userService');
 const { signToken } = require('../utils/jwt');
+const { AppError } = require('../utils/errors');
 
 const loginSchema = z.object({
   email: z.string().trim().email('Valid email is required'),
@@ -9,23 +10,15 @@ const loginSchema = z.object({
 
 async function login(req, res, next) {
   try {
-    const parsed = loginSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({
-        error: 'Validation failed',
-        details: parsed.error.flatten().fieldErrors,
-      });
-    }
-
-    const { email, password } = parsed.data;
+    const { email, password } = req.body;
     const user = await findUserByEmail(email);
     if (!user) {
-      return res.status(401).json({ error: 'Invalid email or password' });
+      return next(new AppError(401, 'Invalid email or password'));
     }
 
     const isMatch = await comparePassword(password, user.password_hash);
     if (!isMatch) {
-      return res.status(401).json({ error: 'Invalid email or password' });
+      return next(new AppError(401, 'Invalid email or password'));
     }
 
     const token = signToken({ sub: user.id, role: user.role });
@@ -44,4 +37,8 @@ async function login(req, res, next) {
   }
 }
 
-module.exports = { login };
+function me(req, res) {
+  return res.status(200).json({ user: req.user });
+}
+
+module.exports = { login, me, loginSchema };
