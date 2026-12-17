@@ -1,6 +1,7 @@
 const { query } = require('../config/db');
 const { transitionOrder } = require('../services/orderStatus');
 const { haversineDistanceKm } = require('../utils/haversine');
+const { emitSync } = require('../config/socket');
 const { AppError } = require('../utils/errors');
 
 const SIM_TICK_INTERVAL_MS = 1000;
@@ -65,6 +66,7 @@ async function runRiderSimulatorTick() {
         );
       }
     }
+    emitSync({ riderId: row.rider_id });
   }
 }
 

@@ -1,5 +1,6 @@
 const { query } = require('../config/db');
 const { transitionOrder } = require('../services/orderStatus');
+const { emitSync } = require('../config/socket');
 const { AppError } = require('../utils/errors');
 
 const AUTO_CANCEL_INTERVAL_MS = 5000;
@@ -13,15 +14,20 @@ async function runAutoCancelSweep() {
      ORDER BY id ASC`
   );
 
+  let changed = false;
   for (const row of res.rows) {
     try {
       await transitionOrder(row.id, 'cancelled');
+      changed = true;
     } catch (err) {
       if (err instanceof AppError && err.statusCode === 409) {
         continue;
       }
       console.error(`autoCancel failed for order ${row.id}:`, err.message);
     }
+  }
+  if (changed) {
+    emitSync();
   }
 }
 

@@ -7,6 +7,7 @@ const {
 } = require('../services/orderService');
 const { transitionOrder } = require('../services/orderStatus');
 const { assignNearestRider } = require('../services/assignment');
+const { emitSync } = require('../config/socket');
 const { AppError } = require('../utils/errors');
 
 const ORDER_STATUSES = [
@@ -53,6 +54,7 @@ async function createOrderHandler(req, res, next) {
       customerLng: customer_lng,
       amount,
     });
+    emitSync();
     return res.status(201).json({ order });
   } catch (err) {
     return next(err);
@@ -93,6 +95,7 @@ async function acceptOrderHandler(req, res, next) {
   try {
     await transitionOrder(req.params.id, 'accepted');
     const order = await assignNearestRider(req.params.id);
+    emitSync({ riderId: order.rider_id });
     return res.status(200).json({ order });
   } catch (err) {
     return next(err);
@@ -102,6 +105,7 @@ async function acceptOrderHandler(req, res, next) {
 async function cancelOrderHandler(req, res, next) {
   try {
     const order = await transitionOrder(req.params.id, 'cancelled');
+    emitSync({ riderId: order.rider_id });
     return res.status(200).json({ order });
   } catch (err) {
     return next(err);

@@ -1,5 +1,6 @@
 const { query } = require('../config/db');
 const { assignNearestRider } = require('../services/assignment');
+const { emitSync } = require('../config/socket');
 
 const ASSIGN_RETRY_INTERVAL_MS = 5000;
 
@@ -18,6 +19,9 @@ async function runAssignRetrySweep() {
       if (updated && updated.status === 'accepted') {
         // No free rider is available right now; remaining queued orders can wait for next tick.
         break;
+      }
+      if (updated && updated.status === 'rider_assigned') {
+        emitSync({ riderId: updated.rider_id });
       }
     } catch (err) {
       console.error(`assignRetry failed for order ${row.id}:`, err.message);

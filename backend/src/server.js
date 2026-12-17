@@ -1,11 +1,16 @@
+const http = require('http');
 const { env } = require('./config/env');
 const { getPool } = require('./config/db');
+const { initSocket } = require('./config/socket');
 const app = require('./app');
 const { startAutoCancelJob } = require('./jobs/autoCancel');
 const { startAssignRetryJob } = require('./jobs/assignRetry');
 const { startRiderSimulatorJob } = require('./jobs/riderSimulator');
 
-const server = app.listen(env.port, () => {
+const server = http.createServer(app);
+initSocket(server);
+
+server.listen(env.port, () => {
   console.log(`Server listening on port ${env.port}`);
 });
 

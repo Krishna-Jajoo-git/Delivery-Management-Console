@@ -27,7 +27,7 @@ Admin and rider operations console for a food/grocery delivery service. Admins m
 
 - **Backend:** Node.js, Express, PostgreSQL (`pg`), JWT, `bcrypt`, `zod`
 - **Frontend:** React, Vite, Leaflet (`react-leaflet` + OpenStreetMap)
-- **Live Updates:** Polling (with optional Socket.IO)
+- **Live Updates:** Socket.IO (real-time WebSocket push, bonus B1) with fallback sync
 - **Database:** Neon (PostgreSQL)
 
 ---
@@ -45,6 +45,12 @@ Admin and rider operations console for a food/grocery delivery service. Admins m
 3. **Auto-Assign & 2-Order Limit:** When an order is accepted, the server locks candidate rider rows in a transaction, filters riders with `< 2` active orders (`rider_assigned` or `picked_up`), computes Haversine distance to the store, and assigns the nearest free rider. If no rider is free, the order remains `accepted` and a background job retries assignment.
 4. **Auto-Cancel:** A periodic server sweep checks `placed` orders older than 2 minutes (using `created_at` in PostgreSQL) and cancels them automatically.
 5. **Rider Simulation:** A server-side background loop moves riders with active orders step-by-step every second—first to the store (`rider_assigned -> picked_up` on arrival), then to the customer (`picked_up -> delivered` on arrival). The frontend only displays positions.
+
+---
+
+## Bonus Features Implemented
+
+- **Real-Time Socket.IO Sync (B1):** Authenticated WebSocket rooms (`admins` and `rider:<id>`) push instant `sync:update` events whenever orders are created, accepted, cancelled, auto-assigned, auto-cancelled, or when riders move every second.
 
 ---
 
