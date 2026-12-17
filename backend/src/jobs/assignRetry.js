@@ -4,6 +4,10 @@ const { emitSync } = require('../config/socket');
 
 const ASSIGN_RETRY_INTERVAL_MS = 5000;
 
+/**
+ * Retries auto-assignment for `accepted` orders that had no free rider at accept time.
+ * Stops early on the first unassignable order since all riders are at capacity.
+ */
 async function runAssignRetrySweep() {
   const res = await query(
     `SELECT id

@@ -1,4 +1,5 @@
 const path = require('path');
+// Load backend/.env explicitly so running from repo root or backend/ both work.
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 
 const env = {

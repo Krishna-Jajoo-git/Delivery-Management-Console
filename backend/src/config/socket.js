@@ -6,6 +6,10 @@ const { findRiderByUserId } = require('../services/orderService');
 
 let io = null;
 
+/**
+ * Attaches Socket.IO to the HTTP server, authenticates connections with JWT,
+ * and subscribes admins/riders to their respective broadcast rooms.
+ */
 function initSocket(httpServer) {
   io = new Server(httpServer, {
     cors: {
@@ -50,11 +54,16 @@ function initSocket(httpServer) {
   return io;
 }
 
-function emitSync({ riderId = null } = {}) {
+/**
+ * Pushes a `sync:update` event to all connected admins and any affected riders.
+ * Safe no-op when called outside an initialized server (e.g. scripts/tests).
+ */
+function emitSync({ riderId = null, riderIds = [] } = {}) {
   if (!io) return;
   io.to('admins').emit('sync:update');
-  if (riderId) {
-    io.to(`rider:${riderId}`).emit('sync:update');
+  const targets = riderId ? [riderId, ...riderIds] : riderIds;
+  for (const id of new Set(targets)) {
+    if (id) io.to(`rider:${id}`).emit('sync:update');
   }
 }
 

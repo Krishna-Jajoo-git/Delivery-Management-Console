@@ -109,7 +109,10 @@ export function RiderPage() {
     : null;
   const receivedOrders = orders.filter((o) => o.status === 'rider_assigned');
   const ongoingOrders = orders.filter((o) => o.status === 'picked_up');
-  const activeOrders = [...receivedOrders, ...ongoingOrders];
+  // Preserve backend's assigned_at ASC order so activeOrders[0] matches riderSimulator.js
+  const activeOrders = orders.filter(
+    (o) => o.status === 'rider_assigned' || o.status === 'picked_up'
+  );
   const pastOrders = sortAndFilterOrders(
     orders.filter((o) => o.status !== 'rider_assigned' && o.status !== 'picked_up'),
     historySort

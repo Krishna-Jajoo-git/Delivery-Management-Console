@@ -5,8 +5,15 @@ const { emitSync } = require('../config/socket');
 const { AppError } = require('../utils/errors');
 
 const SIM_TICK_INTERVAL_MS = 1000;
-const STEP_KM_PER_TICK = Number(process.env.SIM_STEP_KM) || 0.0083; // ~8.3 m/s (~30 km/h)
+const STEP_KM_PER_TICK = Number(process.env.SIM_STEP_KM) || 0.0111; // ~11.1 m/s (~40 km/h)
 
+// Cache road waypoints per `${order_id}:${status}` so OSRM is queried once per leg.
+const routeCache = new Map();
+
+/**
+ * Advances `(lat, lng)` by one fixed step toward `(targetLat, targetLng)`.
+ * Snaps directly to the target and marks `arrived: true` when within one step.
+ */
 function stepToward(lat, lng, targetLat, targetLng) {
   const distKm = haversineDistanceKm(lat, lng, targetLat, targetLng);
   if (distKm <= STEP_KM_PER_TICK) {
@@ -20,6 +27,34 @@ function stepToward(lat, lng, targetLat, targetLng) {
   };
 }
 
+async function getRoadWaypoints(key, fromLat, fromLng, toLat, toLng) {
+  if (routeCache.has(key)) return routeCache.get(key);
+
+  let waypoints = [[toLat, toLng]];
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(2500) });
+    if (res.ok) {
+      const data = await res.json();
+      const coords = data.routes?.[0]?.geometry?.coordinates;
+      if (Array.isArray(coords) && coords.length > 0) {
+        // OSRM returns [lng, lat]; flip to [lat, lng] and ensure final destination is last.
+        waypoints = coords.map(([lng, lat]) => [lat, lng]);
+        waypoints.push([toLat, toLng]);
+      }
+    }
+  } catch {
+    // Fallback to straight-line destination if OSRM is unreachable or times out.
+  }
+
+  routeCache.set(key, waypoints);
+  return waypoints;
+}
+
+/**
+ * Server-side 1s simulation loop: moves each active rider along OSRM road
+ * waypoints toward their oldest assigned order (store first, then customer).
+ */
 async function runRiderSimulatorTick() {
   const res = await query(
     `SELECT DISTINCT ON (o.rider_id)
@@ -40,34 +75,71 @@ async function runRiderSimulatorTick() {
      ORDER BY o.rider_id, o.assigned_at ASC NULLS LAST, o.id ASC`
   );
 
+  if (res.rows.length === 0) return;
+
+  const movedIds = [];
+  const movedLats = [];
+  const movedLngs = [];
+  const arrivals = [];
+
   for (const row of res.rows) {
     const goingToStore = row.status === 'rider_assigned';
-    const targetLat = goingToStore ? row.store_lat : row.customer_lat;
-    const targetLng = goingToStore ? row.store_lng : row.customer_lng;
+    const destLat = goingToStore ? row.store_lat : row.customer_lat;
+    const destLng = goingToStore ? row.store_lng : row.customer_lng;
     const nextStatus = goingToStore ? 'picked_up' : 'delivered';
+    const key = `${row.order_id}:${row.status}`;
 
-    const nextPos = stepToward(row.rider_lat, row.rider_lng, targetLat, targetLng);
-
-    await query(
-      'UPDATE riders SET lat = $1, lng = $2, updated_at = NOW() WHERE id = $3',
-      [nextPos.lat, nextPos.lng, row.rider_id]
+    const waypoints = await getRoadWaypoints(
+      key,
+      row.rider_lat,
+      row.rider_lng,
+      destLat,
+      destLng
     );
 
+    const [wpLat, wpLng] = waypoints[0];
+    const nextPos = stepToward(row.rider_lat, row.rider_lng, wpLat, wpLng);
+    let arrivedAtFinal = false;
+
     if (nextPos.arrived) {
-      try {
-        await transitionOrder(row.order_id, nextStatus);
-      } catch (err) {
-        if (err instanceof AppError && err.statusCode === 409) {
-          continue;
-        }
-        console.error(
-          `riderSimulator transition failed for order ${row.order_id}:`,
-          err.message
-        );
+      if (waypoints.length > 1) {
+        waypoints.shift();
+      } else {
+        arrivedAtFinal = true;
+        routeCache.delete(key);
       }
     }
-    emitSync({ riderId: row.rider_id });
+
+    movedIds.push(row.rider_id);
+    movedLats.push(nextPos.lat);
+    movedLngs.push(nextPos.lng);
+
+    if (arrivedAtFinal) {
+      arrivals.push({ orderId: row.order_id, nextStatus });
+    }
   }
+
+  // Batch all active rider coordinates in one round-trip
+  await query(
+    `UPDATE riders AS r
+     SET lat = v.lat, lng = v.lng, updated_at = NOW()
+     FROM unnest($1::int[], $2::float8[], $3::float8[]) AS v(id, lat, lng)
+     WHERE r.id = v.id`,
+    [movedIds, movedLats, movedLngs]
+  );
+
+  for (const { orderId, nextStatus } of arrivals) {
+    try {
+      await transitionOrder(orderId, nextStatus);
+    } catch (err) {
+      if (err instanceof AppError && err.statusCode === 409) {
+        continue;
+      }
+      console.error(`riderSimulator transition failed for order ${orderId}:`, err.message);
+    }
+  }
+
+  emitSync({ riderIds: movedIds });
 }
 
 function startRiderSimulatorJob() {
@@ -96,4 +168,9 @@ function startRiderSimulatorJob() {
   };
 }
 
-module.exports = { stepToward, runRiderSimulatorTick, startRiderSimulatorJob };
+module.exports = {
+  stepToward,
+  getRoadWaypoints,
+  runRiderSimulatorTick,
+  startRiderSimulatorJob,
+};

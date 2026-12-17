@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, Polyline, Popup, TileLayer } from 'react-leaflet';
 import { MapPanControl } from './MapPanControl';
@@ -25,14 +26,60 @@ const dropIcon = L.divIcon({
   iconAnchor: [10, 10],
 });
 
+function trimTraveledPath(path, riderLat, riderLng) {
+  if (!path || path.length <= 1) return path;
+  let closestIdx = 0;
+  let minDistSq = Infinity;
+  for (let i = 0; i < path.length; i += 1) {
+    const dLat = path[i][0] - riderLat;
+    const dLng = path[i][1] - riderLng;
+    const dSq = dLat * dLat + dLng * dLng;
+    if (dSq < minDistSq) {
+      minDistSq = dSq;
+      closestIdx = i;
+    }
+  }
+  return [[riderLat, riderLng], ...path.slice(closestIdx + 1)];
+}
+
 export function RiderRouteMap({ rider, activeOrders }) {
   const center = rider ? [rider.lat, rider.lng] : DEFAULT_CENTER;
+  const currentOrder = activeOrders[0] || null;
+  const [roadRoutes, setRoadRoutes] = useState({});
+  const fetchedKeysRef = useRef(new Set());
+
+  useEffect(() => {
+    if (!rider || !currentOrder) return;
+
+    const key = `${currentOrder.id}:${currentOrder.status}`;
+    if (fetchedKeysRef.current.has(key)) return;
+    fetchedKeysRef.current.add(key);
+
+    const isPickupLeg = currentOrder.status === 'rider_assigned';
+    const destLat = isPickupLeg ? currentOrder.store_lat : currentOrder.customer_lat;
+    const destLng = isPickupLeg ? currentOrder.store_lng : currentOrder.customer_lng;
+
+    fetch(
+      `https://router.project-osrm.org/route/v1/driving/${rider.lng},${rider.lat};${destLng},${destLat}?overview=full&geometries=geojson`
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const coords = data?.routes?.[0]?.geometry?.coordinates;
+        if (Array.isArray(coords) && coords.length > 0) {
+          const path = coords.map(([lng, lat]) => [lat, lng]);
+          path.push([destLat, destLng]);
+          setRoadRoutes((prev) => ({ ...prev, [key]: path }));
+        }
+      })
+      .catch(() => {});
+  }, [rider, currentOrder]);
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
         <h2 className="text-sm font-semibold text-slate-900">
           Live GPS Navigation
+          {currentOrder ? ` — Order #${currentOrder.id}` : ''}
         </h2>
         <div className="flex items-center gap-3 text-xs text-slate-600">
           <span className="flex items-center gap-1">
@@ -62,50 +109,53 @@ export function RiderRouteMap({ rider, activeOrders }) {
             </Marker>
           )}
 
-          {activeOrders.map((order) => {
-            const riderPos = rider ? [rider.lat, rider.lng] : null;
-            const storePos = [order.store_lat, order.store_lng];
-            const dropPos = [order.customer_lat, order.customer_lng];
-            const path =
-              order.status === 'rider_assigned' && riderPos
-                ? [riderPos, storePos, dropPos]
-                : riderPos
-                  ? [riderPos, dropPos]
-                  : [storePos, dropPos];
+          {currentOrder &&
+            (() => {
+              const isPickupLeg = currentOrder.status === 'rider_assigned';
+              const targetPos = isPickupLeg
+                ? [currentOrder.store_lat, currentOrder.store_lng]
+                : [currentOrder.customer_lat, currentOrder.customer_lng];
+              const fallbackPath = rider
+                ? [[rider.lat, rider.lng], targetPos]
+                : [targetPos];
+              const cached = roadRoutes[`${currentOrder.id}:${currentOrder.status}`];
+              const path =
+                cached && rider
+                  ? trimTraveledPath(cached, rider.lat, rider.lng)
+                  : fallbackPath;
 
-            return (
-              <div key={order.id}>
-                {order.status === 'rider_assigned' && (
-                  <Marker position={storePos} icon={storeIcon}>
+              return (
+                <div key={`${currentOrder.id}:${currentOrder.status}`}>
+                  <Marker
+                    key={`target-${currentOrder.id}:${currentOrder.status}`}
+                    position={targetPos}
+                    icon={isPickupLeg ? storeIcon : dropIcon}
+                  >
                     <Popup>
                       <div className="text-xs">
-                        <div className="font-semibold">Pickup: {order.store_name}</div>
-                        <div>Order #{order.id}</div>
+                        <div className="font-semibold">
+                          {isPickupLeg
+                            ? `Pickup: ${currentOrder.store_name}`
+                            : `Drop: Order #${currentOrder.id}`}
+                        </div>
+                        <div>{currentOrder.store_name}</div>
                       </div>
                     </Popup>
                   </Marker>
-                )}
 
-                <Marker position={dropPos} icon={dropIcon}>
-                  <Popup>
-                    <div className="text-xs">
-                      <div className="font-semibold">Drop: Order #{order.id}</div>
-                      <div>{order.store_name}</div>
-                    </div>
-                  </Popup>
-                </Marker>
-
-                <Polyline
-                  positions={path}
-                  pathOptions={{
-                    color: order.status === 'picked_up' ? '#059669' : '#4338ca',
-                    weight: 3,
-                    dashArray: '6 6',
-                  }}
-                />
-              </div>
-            );
-          })}
+                  <Polyline
+                    key={`poly-${currentOrder.id}:${currentOrder.status}`}
+                    positions={path}
+                    pathOptions={{
+                      color: '#4f46e5',
+                      weight: 5,
+                      opacity: 0.95,
+                      dashArray: '8 6',
+                    }}
+                  />
+                </div>
+              );
+            })()}
 
           <MapPanControl />
         </MapContainer>

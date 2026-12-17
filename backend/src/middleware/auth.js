@@ -2,6 +2,10 @@ const { verifyToken } = require('../utils/jwt');
 const { findUserById } = require('../services/userService');
 const { AppError } = require('../utils/errors');
 
+/**
+ * Verifies the Bearer JWT and attaches the current DB user to `req.user`.
+ * Rejects missing, expired, or deleted-user tokens with 401.
+ */
 async function authenticate(req, _res, next) {
   try {
     const header = req.headers.authorization || '';
@@ -26,6 +30,9 @@ async function authenticate(req, _res, next) {
   }
 }
 
+/**
+ * Enforces server-side RBAC after `authenticate`, returning 403 for wrong roles.
+ */
 function requireRole(...allowedRoles) {
   return (req, _res, next) => {
     if (!req.user) {

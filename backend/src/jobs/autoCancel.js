@@ -5,6 +5,10 @@ const { AppError } = require('../utils/errors');
 
 const AUTO_CANCEL_INTERVAL_MS = 5000;
 
+/**
+ * Cancels `placed` orders older than 2 minutes using DB `created_at` so pending
+ * expirations survive server restarts (unlike in-memory `setTimeout`).
+ */
 async function runAutoCancelSweep() {
   const res = await query(
     `SELECT id

@@ -10,6 +10,10 @@ function getSocketBaseUrl() {
   return apiUrl.replace(/\/api\/?$/, '');
 }
 
+/**
+ * Keeps UI state synced in real time via Socket.IO `sync:update` events,
+ * coalescing overlapping refreshes with `pendingRef` and keeping a 15s fallback.
+ */
 export function usePolling(fetcher, fallbackIntervalMs = 15000) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
