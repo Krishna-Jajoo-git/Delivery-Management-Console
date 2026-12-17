@@ -4,7 +4,7 @@ const { haversineDistanceKm } = require('../utils/haversine');
 const { AppError } = require('../utils/errors');
 
 const SIM_TICK_INTERVAL_MS = 1000;
-const STEP_KM_PER_TICK = 0.08; // ~80 meters per second for responsive live demos
+const STEP_KM_PER_TICK = Number(process.env.SIM_STEP_KM) || 0.0083; // ~8.3 m/s (~30 km/h)
 
 function stepToward(lat, lng, targetLat, targetLng) {
   const distKm = haversineDistanceKm(lat, lng, targetLat, targetLng);
