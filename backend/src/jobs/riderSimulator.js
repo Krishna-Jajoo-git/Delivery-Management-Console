@@ -9,6 +9,7 @@ const STEP_KM_PER_TICK = Number(process.env.SIM_STEP_KM) || 0.0111; // ~11.1 m/s
 
 // Cache road waypoints per `${order_id}:${status}` so OSRM is queried once per leg.
 const routeCache = new Map();
+const routeRetryAfter = new Map();
 
 /**
  * Advances `(lat, lng)` by one fixed step toward `(targetLat, targetLng)`.
@@ -30,25 +31,38 @@ function stepToward(lat, lng, targetLat, targetLng) {
 async function getRoadWaypoints(key, fromLat, fromLng, toLat, toLng) {
   if (routeCache.has(key)) return routeCache.get(key);
 
-  let waypoints = [[toLat, toLng]];
+  const retryAt = routeRetryAfter.get(key) || 0;
+  if (Date.now() < retryAt) {
+    return [[toLat, toLng]];
+  }
+
   try {
     const url = `https://router.project-osrm.org/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(2500) });
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'DeliveryManagementConsole/1.0' },
+      signal: AbortSignal.timeout(5000),
+    });
     if (res.ok) {
       const data = await res.json();
       const coords = data.routes?.[0]?.geometry?.coordinates;
       if (Array.isArray(coords) && coords.length > 0) {
         // OSRM returns [lng, lat]; flip to [lat, lng] and ensure final destination is last.
-        waypoints = coords.map(([lng, lat]) => [lat, lng]);
+        const waypoints = coords.map(([lng, lat]) => [lat, lng]);
         waypoints.push([toLat, toLng]);
+        routeCache.set(key, waypoints);
+        routeRetryAfter.delete(key);
+        return waypoints;
       }
+    } else {
+      console.warn(`OSRM HTTP ${res.status} for ${key}`);
     }
-  } catch {
-    // Fallback to straight-line destination if OSRM is unreachable or times out.
+  } catch (err) {
+    console.warn(`OSRM fetch failed for ${key}:`, err.message);
   }
 
-  routeCache.set(key, waypoints);
-  return waypoints;
+  // Back off 10s before retrying OSRM instead of permanently caching straight-line fallback.
+  routeRetryAfter.set(key, Date.now() + 10000);
+  return [[toLat, toLng]];
 }
 
 /**
