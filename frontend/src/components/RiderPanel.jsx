@@ -1,4 +1,4 @@
-export function RiderPanel({ rider, orders, loading, onClose }) {
+export function RiderPanel({ rider, orders, loading, onClose, onSelectOrder }) {
   if (!rider) {
     return (
       <div className="flex h-full min-h-[200px] items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
@@ -43,8 +43,17 @@ export function RiderPanel({ rider, orders, loading, onClose }) {
                 </span>
               </div>
               <div className="mt-1 text-slate-700">{o.store_name}</div>
-              <div className="mt-0.5 text-slate-500">
-                Customer: ({o.customer_lat.toFixed(4)}, {o.customer_lng.toFixed(4)}) · ₹{Number(o.amount).toFixed(0)}
+              <div className="mt-1 flex items-center justify-between gap-2 text-slate-500">
+                <span>
+                  Customer: ({o.customer_lat.toFixed(4)}, {o.customer_lng.toFixed(4)}) · ₹{Number(o.amount).toFixed(0)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onSelectOrder?.(o)}
+                  className="shrink-0 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  Details
+                </button>
               </div>
             </div>
           ))

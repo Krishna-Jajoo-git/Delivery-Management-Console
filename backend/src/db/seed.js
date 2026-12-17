@@ -8,6 +8,9 @@ const STORES = [
   { name: 'Civil Lines Pantry', lat: 21.1536, lng: 79.0706 },
   { name: 'Manish Nagar Express', lat: 21.0954, lng: 79.0672 },
   { name: 'Wardha Road Bazaar', lat: 21.1145, lng: 79.0695 },
+  { name: 'Trimurti Nagar Hub', lat: 21.1218, lng: 79.0412 },
+  { name: 'Pratap Nagar Mart', lat: 21.1189, lng: 79.0518 },
+  { name: 'Kamptee Road Kitchen', lat: 21.1862, lng: 79.1314 },
 ];
 
 const RIDERS = [

@@ -6,6 +6,7 @@ import { CreateOrderForm } from '../components/CreateOrderForm';
 import { OrderColumns } from '../components/OrderColumns';
 import { RiderMap } from '../components/RiderMap';
 import { RiderPanel } from '../components/RiderPanel';
+import { OrderDetailsModal } from '../components/OrderDetailsModal';
 
 export function AdminDashboard() {
   const { user, logout } = useAuth();
@@ -16,6 +17,7 @@ export function AdminDashboard() {
   const [selectedRider, setSelectedRider] = useState(null);
   const [riderOrders, setRiderOrders] = useState([]);
   const [riderLoading, setRiderLoading] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState(null);
 
   const fetchLive = useCallback(async () => {
     const [ordersRes, ridersRes] = await Promise.all([
@@ -28,7 +30,7 @@ export function AdminDashboard() {
     };
   }, []);
 
-  const { data, error, lastUpdated, refresh } = usePolling(fetchLive, 2000);
+  const { data, error, lastUpdated, connected, refresh } = usePolling(fetchLive);
 
   useEffect(() => {
     apiClient
@@ -79,6 +81,15 @@ export function AdminDashboard() {
   const liveSelectedRider = selectedRider
     ? riders.find((r) => r.id === selectedRider.id) || selectedRider
     : null;
+  const liveSelectedOrder = selectedOrder
+    ? orders.find((o) => o.id === selectedOrder.id) || selectedOrder
+    : null;
+  const orderRider = liveSelectedOrder?.rider_id
+    ? riders.find((r) => r.id === liveSelectedOrder.rider_id) || null
+    : null;
+  const orderRiderOrders = orderRider
+    ? orders.filter((o) => o.rider_id === orderRider.id)
+    : [];
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -87,7 +98,8 @@ export function AdminDashboard() {
           <h1 className="text-lg font-semibold text-slate-900">Ops Admin Console</h1>
           <p className="text-xs text-slate-500">
             {user?.email}
-            {lastUpdated ? ` · Live sync ${lastUpdated.toLocaleTimeString()}` : ''}
+            {connected ? ' · Real-time (Socket.IO)' : ' · Syncing...'}
+            {lastUpdated ? ` · ${lastUpdated.toLocaleTimeString()}` : ''}
           </p>
         </div>
         <button
@@ -101,8 +113,18 @@ export function AdminDashboard() {
 
       <main className="mx-auto max-w-[1600px] space-y-5 p-4 sm:p-6">
         {(error || actionError) && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
-            {actionError || error}
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
+            <span>{actionError || error}</span>
+            {actionError && (
+              <button
+                type="button"
+                onClick={() => setActionError('')}
+                aria-label="Dismiss warning"
+                className="rounded px-1.5 py-0.5 text-xs font-bold text-red-700 hover:bg-red-100"
+              >
+                ×
+              </button>
+            )}
           </div>
         )}
 
@@ -123,6 +145,7 @@ export function AdminDashboard() {
               orders={riderOrders}
               loading={riderLoading}
               onClose={() => setSelectedRider(null)}
+              onSelectOrder={setSelectedOrder}
             />
           </div>
         </div>
@@ -132,8 +155,16 @@ export function AdminDashboard() {
           busyOrderId={busyOrderId}
           onAccept={handleAccept}
           onCancel={handleCancel}
+          onSelectOrder={setSelectedOrder}
         />
       </main>
+
+      <OrderDetailsModal
+        order={liveSelectedOrder}
+        rider={orderRider}
+        riderOrders={orderRiderOrders}
+        onClose={() => setSelectedOrder(null)}
+      />
     </div>
   );
 }

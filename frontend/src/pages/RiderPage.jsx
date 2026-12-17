@@ -1,8 +1,11 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { apiClient } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { usePolling } from '../hooks/usePolling';
 import { RiderRouteMap } from '../components/RiderRouteMap';
+import { OrderDetailsModal } from '../components/OrderDetailsModal';
+import { RiderInfoDrawer } from '../components/RiderInfoDrawer';
+import { ORDER_SORT_OPTIONS, sortAndFilterOrders } from '../utils/orderSort';
 
 const STATUS_STYLE = {
   rider_assigned: 'bg-indigo-100 text-indigo-800',
@@ -21,7 +24,7 @@ function formatTime(iso) {
   });
 }
 
-function OrderCard({ order, rider }) {
+function OrderCard({ order, rider, onSelectOrder }) {
   const isPickupLeg = order.status === 'rider_assigned';
   const destLat = isPickupLeg ? order.store_lat : order.customer_lat;
   const destLng = isPickupLeg ? order.store_lng : order.customer_lng;
@@ -55,20 +58,35 @@ function OrderCard({ order, rider }) {
         <span>Assigned: {formatTime(order.assigned_at)}</span>
       </div>
 
-      <a
-        href={mapsUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="mt-3 inline-flex w-full items-center justify-center rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-      >
-        Open GPS in Google Maps ({isPickupLeg ? 'to Store' : 'to Drop'})
-      </a>
+      <div className="mt-3 flex gap-2">
+        <a
+          href={mapsUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex flex-1 items-center justify-center rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+        >
+          Open GPS ({isPickupLeg ? 'to Store' : 'to Drop'})
+        </a>
+        <button
+          type="button"
+          onClick={() => onSelectOrder(order)}
+          className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+        >
+          Details
+        </button>
+      </div>
     </div>
   );
 }
 
+const HISTORY_PAGE_SIZE = 10;
+
 export function RiderPage() {
   const { user, logout } = useAuth();
+  const [historySort, setHistorySort] = useState('newest');
+  const [historyPage, setHistoryPage] = useState(1);
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [infoDrawerOpen, setInfoDrawerOpen] = useState(false);
 
   const fetchRiderData = useCallback(async () => {
     const [meRes, ordersRes] = await Promise.all([
@@ -81,15 +99,26 @@ export function RiderPage() {
     };
   }, []);
 
-  const { data, error, loading, lastUpdated } = usePolling(fetchRiderData, 2000);
+  const { data, error, loading, lastUpdated, connected } = usePolling(fetchRiderData);
 
   const rider = data?.rider;
   const orders = data?.orders || [];
+  const liveSelectedOrder = selectedOrder
+    ? orders.find((o) => o.id === selectedOrder.id) || selectedOrder
+    : null;
   const receivedOrders = orders.filter((o) => o.status === 'rider_assigned');
   const ongoingOrders = orders.filter((o) => o.status === 'picked_up');
   const activeOrders = [...receivedOrders, ...ongoingOrders];
-  const pastOrders = orders.filter(
-    (o) => o.status !== 'rider_assigned' && o.status !== 'picked_up'
+  const pastOrders = sortAndFilterOrders(
+    orders.filter((o) => o.status !== 'rider_assigned' && o.status !== 'picked_up'),
+    historySort
+  );
+  const totalHistoryPages = Math.max(1, Math.ceil(pastOrders.length / HISTORY_PAGE_SIZE));
+  const currentHistoryPage = Math.min(historyPage, totalHistoryPages);
+  const historyStartIdx = (currentHistoryPage - 1) * HISTORY_PAGE_SIZE;
+  const pagedPastOrders = pastOrders.slice(
+    historyStartIdx,
+    historyStartIdx + HISTORY_PAGE_SIZE
   );
 
   return (
@@ -101,16 +130,26 @@ export function RiderPage() {
           </h1>
           <p className="text-xs text-slate-500">
             {user?.email}
-            {lastUpdated ? ` · Live sync ${lastUpdated.toLocaleTimeString()}` : ''}
+            {connected ? ' · Real-time (Socket.IO)' : ' · Syncing...'}
+            {lastUpdated ? ` · ${lastUpdated.toLocaleTimeString()}` : ''}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={logout}
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
-        >
-          Logout
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setInfoDrawerOpen(true)}
+            className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+          >
+            Rider Info
+          </button>
+          <button
+            type="button"
+            onClick={logout}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+          >
+            Logout
+          </button>
+        </div>
       </header>
 
       <main className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
@@ -169,7 +208,12 @@ export function RiderPage() {
             ) : (
               <div className="space-y-3">
                 {receivedOrders.map((order) => (
-                  <OrderCard key={order.id} order={order} rider={rider} />
+                  <OrderCard
+                    key={order.id}
+                    order={order}
+                    rider={rider}
+                    onSelectOrder={setSelectedOrder}
+                  />
                 ))}
               </div>
             )}
@@ -190,7 +234,12 @@ export function RiderPage() {
             ) : (
               <div className="space-y-3">
                 {ongoingOrders.map((order) => (
-                  <OrderCard key={order.id} order={order} rider={rider} />
+                  <OrderCard
+                    key={order.id}
+                    order={order}
+                    rider={rider}
+                    onSelectOrder={setSelectedOrder}
+                  />
                 ))}
               </div>
             )}
@@ -198,9 +247,26 @@ export function RiderPage() {
         </div>
 
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-slate-900">
-            Delivery History ({pastOrders.length})
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Delivery History ({pastOrders.length})
+            </h2>
+            <select
+              value={historySort}
+              onChange={(e) => {
+                setHistorySort(e.target.value);
+                setHistoryPage(1);
+              }}
+              aria-label="Sort delivery history"
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 focus:border-slate-900 focus:outline-none"
+            >
+              {ORDER_SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             {pastOrders.length === 0 ? (
@@ -215,10 +281,11 @@ export function RiderPage() {
                       <th className="px-4 py-2.5 font-medium">Status</th>
                       <th className="px-4 py-2.5 font-medium">Amount</th>
                       <th className="px-4 py-2.5 font-medium">Delivered</th>
+                      <th className="px-4 py-2.5 font-medium text-right">Details</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {pastOrders.slice(0, 25).map((o) => (
+                    {pagedPastOrders.map((o) => (
                       <tr key={o.id}>
                         <td className="px-4 py-2.5 font-semibold text-slate-800">#{o.id}</td>
                         <td className="px-4 py-2.5 text-slate-700">{o.store_name}</td>
@@ -237,15 +304,71 @@ export function RiderPage() {
                         <td className="px-4 py-2.5 text-slate-500">
                           {formatTime(o.delivered_at || o.created_at)}
                         </td>
+                        <td className="px-4 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedOrder(o)}
+                            className="rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                          >
+                            Details
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             )}
+
+            {pastOrders.length > HISTORY_PAGE_SIZE && (
+              <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
+                <span>
+                  Showing {historyStartIdx + 1}–
+                  {Math.min(historyStartIdx + HISTORY_PAGE_SIZE, pastOrders.length)} of{' '}
+                  {pastOrders.length}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={currentHistoryPage <= 1}
+                    onClick={() => setHistoryPage((p) => Math.max(1, p - 1))}
+                    className="rounded border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-100 disabled:opacity-50"
+                  >
+                    Prev
+                  </button>
+                  <span className="font-medium text-slate-700">
+                    Page {currentHistoryPage} of {totalHistoryPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={currentHistoryPage >= totalHistoryPages}
+                    onClick={() =>
+                      setHistoryPage((p) => Math.min(totalHistoryPages, p + 1))
+                    }
+                    className="rounded border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-100 disabled:opacity-50"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </section>
       </main>
+
+      <OrderDetailsModal
+        order={liveSelectedOrder}
+        onClose={() => setSelectedOrder(null)}
+      />
+
+      <RiderInfoDrawer
+        open={infoDrawerOpen}
+        onClose={() => setInfoDrawerOpen(false)}
+        rider={rider}
+        email={user?.email}
+        orders={orders}
+        onLogout={logout}
+      />
     </div>
   );
 }

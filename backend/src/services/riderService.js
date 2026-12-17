@@ -63,8 +63,8 @@ async function listOrdersForRider(riderId) {
      WHERE o.rider_id = $1
      ORDER BY
        CASE WHEN o.status IN ('rider_assigned', 'picked_up') THEN 0 ELSE 1 END,
-       o.assigned_at ASC NULLS LAST,
-       o.created_at DESC,
+       CASE WHEN o.status IN ('rider_assigned', 'picked_up') THEN o.assigned_at END ASC NULLS LAST,
+       COALESCE(o.delivered_at, o.cancelled_at, o.created_at) DESC,
        o.id DESC`,
     [riderId]
   );

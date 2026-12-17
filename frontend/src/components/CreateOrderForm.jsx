@@ -1,12 +1,25 @@
 import { useEffect, useState } from 'react';
 import { apiClient } from '../api/client';
 
+function buildRandomOrderPayload(stores) {
+  const store = stores[Math.floor(Math.random() * stores.length)];
+  const dLat = (Math.random() - 0.5) * 0.035;
+  const dLng = (Math.random() - 0.5) * 0.035;
+  return {
+    store_id: store.id,
+    customer_lat: Number((store.lat + dLat).toFixed(5)),
+    customer_lng: Number((store.lng + dLng).toFixed(5)),
+    amount: Math.floor(120 + Math.random() * 480),
+  };
+}
+
 export function CreateOrderForm({ stores, onCreated }) {
   const [storeId, setStoreId] = useState('');
   const [customerLat, setCustomerLat] = useState('21.1520');
   const [customerLng, setCustomerLng] = useState('79.0920');
   const [amount, setAmount] = useState('250');
   const [submitting, setSubmitting] = useState(false);
+  const [bulkSubmitting, setBulkSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -15,14 +28,31 @@ export function CreateOrderForm({ stores, onCreated }) {
     }
   }, [stores, storeId]);
 
-  function randomizeNearStore() {
-    const store = stores.find((s) => String(s.id) === String(storeId)) || stores[0];
-    if (!store) return;
-    const dLat = (Math.random() - 0.5) * 0.025;
-    const dLng = (Math.random() - 0.5) * 0.025;
-    setCustomerLat((store.lat + dLat).toFixed(5));
-    setCustomerLng((store.lng + dLng).toFixed(5));
-    setAmount(String(Math.floor(120 + Math.random() * 480)));
+  function randomizeAreaAndLocation() {
+    if (stores.length === 0) return;
+    const payload = buildRandomOrderPayload(stores);
+    setStoreId(String(payload.store_id));
+    setCustomerLat(String(payload.customer_lat));
+    setCustomerLng(String(payload.customer_lng));
+    setAmount(String(payload.amount));
+  }
+
+  async function createRandomBatch(count = 5) {
+    if (stores.length === 0) return;
+    setError('');
+    setBulkSubmitting(true);
+    try {
+      await Promise.all(
+        Array.from({ length: count }, () =>
+          apiClient.post('/orders', buildRandomOrderPayload(stores))
+        )
+      );
+      await onCreated();
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to create random orders');
+    } finally {
+      setBulkSubmitting(false);
+    }
   }
 
   async function handleSubmit(e) {
@@ -51,14 +81,24 @@ export function CreateOrderForm({ stores, onCreated }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-slate-900">Create New Order</h2>
-        <button
-          type="button"
-          onClick={randomizeNearStore}
-          disabled={stores.length === 0}
-          className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
-        >
-          Randomize near store
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={randomizeAreaAndLocation}
+            disabled={stores.length === 0 || submitting || bulkSubmitting}
+            className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+          >
+            Randomize area & location
+          </button>
+          <button
+            type="button"
+            onClick={() => createRandomBatch(5)}
+            disabled={stores.length === 0 || submitting || bulkSubmitting}
+            className="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+          >
+            {bulkSubmitting ? 'Creating 5...' : 'Create 5 random orders'}
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -124,7 +164,7 @@ export function CreateOrderForm({ stores, onCreated }) {
         <div className="flex items-end">
           <button
             type="submit"
-            disabled={submitting || !storeId}
+            disabled={submitting || bulkSubmitting || !storeId}
             className="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
           >
             {submitting ? 'Creating...' : 'Create Order'}
