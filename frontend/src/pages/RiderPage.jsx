@@ -6,6 +6,7 @@ import { RiderRouteMap } from '../components/RiderRouteMap';
 import { OrderDetailsModal } from '../components/OrderDetailsModal';
 import { RiderInfoDrawer } from '../components/RiderInfoDrawer';
 import { ThemeSwitcher } from '../components/ThemeSwitcher';
+import { BrandLogo } from '../components/BrandLogo';
 import { ORDER_SORT_OPTIONS, sortAndFilterOrders } from '../utils/orderSort';
 
 const STATUS_STYLE = {
@@ -130,9 +131,7 @@ export function RiderPage() {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-xs font-bold tracking-wider text-white shadow-sm">
-              DC
-            </span>
+            <BrandLogo />
             <div>
               <h1 className="text-sm font-bold text-slate-900 sm:text-base">
                 Rider Console {rider ? `— ${rider.name}` : ''}

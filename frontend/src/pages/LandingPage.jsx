@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ThemeSwitcher } from '../components/ThemeSwitcher';
+import { BrandLogo } from '../components/BrandLogo';
 
 const SIM_STEPS = [
   {
@@ -79,9 +80,7 @@ export function LandingPage() {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3.5">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-xs font-bold tracking-wider text-white shadow-sm">
-              DC
-            </span>
+            <BrandLogo />
             <div>
               <div className="text-sm font-bold text-slate-900">
                 Delivery Management Console

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ThemeSwitcher } from '../components/ThemeSwitcher';
+import { BrandLogo } from '../components/BrandLogo';
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -48,9 +49,7 @@ export function LoginPage() {
               ← Back
             </Link>
             <div className="flex items-center gap-2">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">
-                DC
-              </span>
+              <BrandLogo />
               <span className="text-sm font-bold text-slate-900">
                 Delivery Management Console
               </span>

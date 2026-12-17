@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ThemeSwitcher } from './ThemeSwitcher';
+import { BrandLogo } from './BrandLogo';
 
 export function AdminHeader({ connected, lastUpdated, incomingCount = 0 }) {
   const { user, logout } = useAuth();
@@ -16,9 +17,7 @@ export function AdminHeader({ connected, lastUpdated, incomingCount = 0 }) {
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-xs font-bold tracking-wider text-white shadow-sm">
-            DC
-          </span>
+          <BrandLogo />
           <div>
             <h1 className="text-sm font-bold text-slate-900 sm:text-base">
               Ops Admin Console
