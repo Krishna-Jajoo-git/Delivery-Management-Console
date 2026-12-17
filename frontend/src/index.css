@@ -1,2 +1,75 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
+
+:root,
+[data-theme="emerald"] {
+  --dmc-bg: #ecfdf5;
+  --dmc-surface: #ffffff;
+  --dmc-muted: #f0fdf4;
+  --dmc-border: #bbf7d0;
+  --dmc-text: #064e3b;
+  --dmc-text-muted: #047857;
+  --dmc-accent: #059669;
+  --dmc-accent-text: #ffffff;
+}
+
+[data-theme="midnight"] {
+  --dmc-bg: #0b1120;
+  --dmc-surface: #111827;
+  --dmc-muted: #1e293b;
+  --dmc-border: #1f2937;
+  --dmc-text: #f8fafc;
+  --dmc-text-muted: #94a3b8;
+  --dmc-accent: #0284c7;
+  --dmc-accent-text: #ffffff;
+}
+
+body {
+  background-color: var(--dmc-bg);
+  color: var(--dmc-text);
+}
+
+[data-theme] .bg-slate-100,
+[data-theme] .bg-slate-50 {
+  background-color: var(--dmc-bg);
+}
+
+[data-theme] .bg-white,
+[data-theme] .bg-white\/90 {
+  background-color: var(--dmc-surface);
+}
+
+[data-theme] .bg-slate-50\/70,
+[data-theme] .bg-slate-50\/60,
+[data-theme] .bg-slate-50\/50 {
+  background-color: var(--dmc-muted);
+}
+
+[data-theme] .border-slate-200,
+[data-theme] .border-slate-300,
+[data-theme] .border-slate-100 {
+  border-color: var(--dmc-border);
+}
+
+[data-theme] .text-slate-900,
+[data-theme] .text-slate-800,
+[data-theme] .text-slate-700 {
+  color: var(--dmc-text);
+}
+
+[data-theme] .text-slate-600,
+[data-theme] .text-slate-500,
+[data-theme] .text-slate-400 {
+  color: var(--dmc-text-muted);
+}
+
+[data-theme] .bg-slate-900 {
+  background-color: var(--dmc-accent);
+  color: var(--dmc-accent-text);
+}
+
+[data-theme="midnight"] input,
+[data-theme="midnight"] select {
+  background-color: var(--dmc-muted);
+  color: var(--dmc-text);
+}

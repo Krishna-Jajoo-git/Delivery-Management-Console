@@ -1,7 +1,49 @@
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
+import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
+import { MapPanControl } from './MapPanControl';
 
 const DEFAULT_CENTER = [21.1458, 79.0882];
+
+function FocusRiderControl({ riders, onSelectRider }) {
+  const map = useMap();
+  const controlRef = useRef(null);
+  const [riderIdx, setRiderIdx] = useState(-1);
+
+  useEffect(() => {
+    if (!controlRef.current) return;
+    L.DomEvent.disableClickPropagation(controlRef.current);
+    L.DomEvent.disableScrollPropagation(controlRef.current);
+  }, []);
+
+  if (riders.length === 0) return null;
+
+  function handleNextRider() {
+    const nextIdx = (riderIdx + 1) % riders.length;
+    const rider = riders[nextIdx];
+    setRiderIdx(nextIdx);
+    map.setView([rider.lat, rider.lng], 15);
+    onSelectRider?.(rider);
+  }
+
+  return (
+    <div
+      ref={controlRef}
+      style={{ position: 'absolute', top: '10px', right: '10px', zIndex: 1000 }}
+      className="pointer-events-auto"
+    >
+      <button
+        type="button"
+        onClick={handleNextRider}
+        className="rounded-lg border border-slate-400/70 bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-sm hover:bg-white active:bg-slate-100"
+      >
+        {riderIdx >= 0
+          ? `Next Rider (${(riderIdx % riders.length) + 1}/${riders.length}) →`
+          : `Focus Rider (1/${riders.length}) →`}
+      </button>
+    </div>
+  );
+}
 
 function createStoreIcon() {
   return L.divIcon({
@@ -90,6 +132,9 @@ export function RiderMap({ stores, riders, selectedRiderId, onSelectRider }) {
               </Popup>
             </Marker>
           ))}
+
+          <FocusRiderControl riders={riders} onSelectRider={onSelectRider} />
+          <MapPanControl />
         </MapContainer>
       </div>
     </div>

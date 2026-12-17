@@ -65,7 +65,13 @@ export function RiderInfoDrawer({
             </div>
             {email && <div className="mt-0.5 text-slate-500">{email}</div>}
             {rider && (
-              <div className="mt-2 inline-block rounded bg-slate-200 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-700">
+              <div
+                className="mt-2 inline-block rounded px-2 py-0.5 font-mono text-[11px] font-semibold"
+                style={{
+                  backgroundColor: 'var(--dmc-accent)',
+                  color: 'var(--dmc-accent-text)',
+                }}
+              >
                 Rider ID #{rider.id}
               </div>
             )}

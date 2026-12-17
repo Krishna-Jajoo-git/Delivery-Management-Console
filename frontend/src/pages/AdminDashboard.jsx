@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiClient } from '../api/client';
-import { useAuth } from '../auth/AuthContext';
 import { usePolling } from '../hooks/usePolling';
+import { AdminHeader } from '../components/AdminHeader';
 import { CreateOrderForm } from '../components/CreateOrderForm';
 import { OrderColumns } from '../components/OrderColumns';
 import { RiderMap } from '../components/RiderMap';
 import { RiderPanel } from '../components/RiderPanel';
 import { OrderDetailsModal } from '../components/OrderDetailsModal';
+import { AdminIncomingToast } from '../components/AdminIncomingToast';
 
 export function AdminDashboard() {
-  const { user, logout } = useAuth();
   const [stores, setStores] = useState([]);
   const [busyOrderId, setBusyOrderId] = useState(null);
   const [actionError, setActionError] = useState('');
@@ -78,6 +78,12 @@ export function AdminDashboard() {
 
   const orders = data?.orders || [];
   const riders = data?.riders || [];
+  const incomingOrders = orders.filter((o) => o.status === 'placed');
+  const activeDeliveriesCount = orders.filter(
+    (o) => o.status === 'rider_assigned' || o.status === 'picked_up'
+  ).length;
+  const freeRidersCount = riders.filter((r) => r.active_order_count < 2).length;
+  const deliveredCount = orders.filter((o) => o.status === 'delivered').length;
   const liveSelectedRider = selectedRider
     ? riders.find((r) => r.id === selectedRider.id) || selectedRider
     : null;
@@ -93,27 +99,15 @@ export function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-slate-100">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-3">
-        <div>
-          <h1 className="text-lg font-semibold text-slate-900">Ops Admin Console</h1>
-          <p className="text-xs text-slate-500">
-            {user?.email}
-            {connected ? ' · Real-time (Socket.IO)' : ' · Syncing...'}
-            {lastUpdated ? ` · ${lastUpdated.toLocaleTimeString()}` : ''}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={logout}
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
-        >
-          Logout
-        </button>
-      </header>
+      <AdminHeader
+        connected={connected}
+        lastUpdated={lastUpdated}
+        incomingCount={incomingOrders.length}
+      />
 
       <main className="mx-auto max-w-[1600px] space-y-5 p-4 sm:p-6">
         {(error || actionError) && (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
             <span>{actionError || error}</span>
             {actionError && (
               <button
@@ -127,6 +121,64 @@ export function AdminDashboard() {
             )}
           </div>
         )}
+
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Incoming Orders
+            </div>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span className="text-2xl font-extrabold text-slate-900">
+                {incomingOrders.length}
+              </span>
+              <span className="text-[11px] font-medium text-amber-600">
+                Needs Accept
+              </span>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              In Transit
+            </div>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span className="text-2xl font-extrabold text-slate-900">
+                {activeDeliveriesCount}
+              </span>
+              <span className="text-[11px] font-medium text-indigo-600">
+                Live on Map
+              </span>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Free Riders
+            </div>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span className="text-2xl font-extrabold text-slate-900">
+                {freeRidersCount} / {riders.length}
+              </span>
+              <span className="text-[11px] font-medium text-emerald-600">
+                &lt; 2 active
+              </span>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Delivered
+            </div>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span className="text-2xl font-extrabold text-slate-900">
+                {deliveredCount}
+              </span>
+              <span className="text-[11px] font-medium text-slate-500">
+                of {orders.length} total
+              </span>
+            </div>
+          </div>
+        </section>
 
         <CreateOrderForm stores={stores} onCreated={refresh} />
 
@@ -164,6 +216,13 @@ export function AdminDashboard() {
         rider={orderRider}
         riderOrders={orderRiderOrders}
         onClose={() => setSelectedOrder(null)}
+      />
+
+      <AdminIncomingToast
+        incomingOrders={incomingOrders}
+        busyOrderId={busyOrderId}
+        onAccept={handleAccept}
+        onReject={handleCancel}
       />
     </div>
   );

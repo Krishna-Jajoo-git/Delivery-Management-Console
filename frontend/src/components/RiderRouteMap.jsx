@@ -1,5 +1,6 @@
 import L from 'leaflet';
 import { MapContainer, Marker, Polyline, Popup, TileLayer } from 'react-leaflet';
+import { MapPanControl } from './MapPanControl';
 
 const DEFAULT_CENTER = [21.1458, 79.0882];
 
@@ -105,6 +106,8 @@ export function RiderRouteMap({ rider, activeOrders }) {
               </div>
             );
           })}
+
+          <MapPanControl />
         </MapContainer>
       </div>
     </div>

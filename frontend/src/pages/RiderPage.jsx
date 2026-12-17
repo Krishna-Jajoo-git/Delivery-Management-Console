@@ -5,6 +5,7 @@ import { usePolling } from '../hooks/usePolling';
 import { RiderRouteMap } from '../components/RiderRouteMap';
 import { OrderDetailsModal } from '../components/OrderDetailsModal';
 import { RiderInfoDrawer } from '../components/RiderInfoDrawer';
+import { ThemeSwitcher } from '../components/ThemeSwitcher';
 import { ORDER_SORT_OPTIONS, sortAndFilterOrders } from '../utils/orderSort';
 
 const STATUS_STYLE = {
@@ -123,68 +124,112 @@ export function RiderPage() {
 
   return (
     <div className="min-h-screen bg-slate-100">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-3">
-        <div>
-          <h1 className="text-lg font-semibold text-slate-900">
-            Rider Console {rider ? `— ${rider.name}` : ''}
-          </h1>
-          <p className="text-xs text-slate-500">
-            {user?.email}
-            {connected ? ' · Real-time (Socket.IO)' : ' · Syncing...'}
-            {lastUpdated ? ` · ${lastUpdated.toLocaleTimeString()}` : ''}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setInfoDrawerOpen(true)}
-            className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
-          >
-            Rider Info
-          </button>
-          <button
-            type="button"
-            onClick={logout}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
-          >
-            Logout
-          </button>
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-xs font-bold tracking-wider text-white shadow-sm">
+              DC
+            </span>
+            <div>
+              <h1 className="text-sm font-bold text-slate-900 sm:text-base">
+                Rider Console {rider ? `— ${rider.name}` : ''}
+              </h1>
+              <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                <span
+                  className={`inline-block h-1.5 w-1.5 rounded-full ${
+                    connected ? 'animate-pulse bg-emerald-500' : 'bg-amber-500'
+                  }`}
+                />
+                <span>{user?.email}</span>
+                <span>·</span>
+                <span>{connected ? 'Live Socket.IO' : 'Syncing...'}</span>
+                {lastUpdated && (
+                  <>
+                    <span>·</span>
+                    <span>{lastUpdated.toLocaleTimeString()}</span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <ThemeSwitcher />
+            <button
+              type="button"
+              onClick={() => setInfoDrawerOpen(true)}
+              className="rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              Rider Info
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              className="rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              Logout
+            </button>
+          </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
         {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
+          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
             {error}
           </div>
         )}
 
         {rider && (
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <div className="text-xs font-medium uppercase tracking-wide text-slate-400">
+          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 Active Load
               </div>
-              <div className="mt-1 text-2xl font-semibold text-slate-900">
-                {rider.active_order_count} / 2
+              <div className="mt-1 flex items-baseline justify-between">
+                <span className="text-2xl font-extrabold text-slate-900">
+                  {rider.active_order_count} / 2
+                </span>
+                <span className="text-[11px] font-medium text-emerald-600">
+                  {rider.active_order_count >= 2 ? 'Full' : 'Available'}
+                </span>
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <div className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                Live Location
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Received
               </div>
-              <div className="mt-1 font-mono text-sm font-medium text-slate-800">
+              <div className="mt-1 flex items-baseline justify-between">
+                <span className="text-2xl font-extrabold text-slate-900">
+                  {receivedOrders.length}
+                </span>
+                <span className="text-[11px] font-medium text-indigo-600">
+                  To Store
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Ongoing
+              </div>
+              <div className="mt-1 flex items-baseline justify-between">
+                <span className="text-2xl font-extrabold text-slate-900">
+                  {ongoingOrders.length}
+                </span>
+                <span className="text-[11px] font-medium text-purple-600">
+                  To Drop
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Live GPS
+              </div>
+              <div className="mt-1.5 font-mono text-xs font-semibold text-slate-800">
                 {rider.lat.toFixed(5)}, {rider.lng.toFixed(5)}
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <div className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                Received / Ongoing
-              </div>
-              <div className="mt-1 text-2xl font-semibold text-slate-900">
-                {receivedOrders.length} / {ongoingOrders.length}
               </div>
             </div>
           </section>
