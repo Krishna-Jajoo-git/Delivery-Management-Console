@@ -6,7 +6,8 @@ Operations and dispatch console for a food/grocery delivery service (BeRAM Round
 
 ## Links
 
-- **Live App:** `[TBD — add deployed URL]`
+- **Live App:** https://delivery-management-console.vercel.app
+- **Backend API:** https://delivery-management-console.onrender.com
 - **Demo Video (3–5 min):** `[TBD — add video link]`
 
 ---
