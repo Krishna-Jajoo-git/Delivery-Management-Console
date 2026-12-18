@@ -72,7 +72,7 @@ export function RiderMap({ stores, riders, selectedRiderId, onSelectRider }) {
     stores.length > 0 ? [stores[0].lat, stores[0].lng] : DEFAULT_CENTER;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="relative z-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
         <h2 className="text-sm font-semibold text-slate-900">
           Live Fleet Map ({riders.length} riders)
